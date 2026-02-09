@@ -1,0 +1,59 @@
+-- Roles & users
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(150) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  full_name VARCHAR(150) NOT NULL,
+  role ENUM('CLIENT','EXPERT','ADMIN') NOT NULL DEFAULT 'CLIENT',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Listings (annonces)
+CREATE TABLE IF NOT EXISTS listings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  seller_id INT NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  description TEXT NOT NULL,
+  location VARCHAR(150) NOT NULL,
+  area_m2 DOUBLE NOT NULL,
+  price DECIMAL(12,2) NOT NULL,
+  status ENUM('PENDING','AVAILABLE','RESERVED','SOLD','SUSPENDED') NOT NULL DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (seller_id) REFERENCES users(id)
+);
+
+-- Validations expert
+CREATE TABLE IF NOT EXISTS validations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  listing_id INT NOT NULL,
+  expert_id INT NOT NULL,
+  decision ENUM('APPROVE','REJECT','REQUEST_CHANGES') NOT NULL,
+  comment TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (listing_id) REFERENCES listings(id),
+  FOREIGN KEY (expert_id) REFERENCES users(id)
+);
+
+-- Reservations (1 active max par annonce → unique)
+CREATE TABLE IF NOT EXISTS reservations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  listing_id INT NOT NULL UNIQUE,
+  buyer_id INT NOT NULL,
+  status ENUM('ACTIVE','CANCELLED','EXPIRED','COMPLETED') NOT NULL DEFAULT 'ACTIVE',
+  expires_at DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (listing_id) REFERENCES listings(id),
+  FOREIGN KEY (buyer_id) REFERENCES users(id)
+);
+
+-- Chat messages (lié à la réservation)
+CREATE TABLE IF NOT EXISTS messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reservation_id INT NOT NULL,
+  sender_id INT NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (reservation_id) REFERENCES reservations(id),
+  FOREIGN KEY (sender_id) REFERENCES users(id)
+);
